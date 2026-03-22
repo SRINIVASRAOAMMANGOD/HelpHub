@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+
+{% block title %}HelpHub | Emergency Contacts{% endblock %}
+
+{% block content %}
+<section>
+    <div class="page-header mb-4">
+        <h1 class="h2 mb-2">Emergency & Public Services</h1>
+        <p class="text-muted mb-0">Quickly access ambulance, police, fire station, hospitals, and pharmacies.</p>
+    </div>
+
+    <div class="filter-card shadow-sm mb-4">
+        <form method="get" class="row g-3 align-items-end">
+            <div class="col-md-5">
+                <label class="form-label">Location</label>
+                <input class="form-control" name="location" value="{{ search_location }}" placeholder="Search city or area">
+            </div>
+            <div class="col-md-5">
+                <label class="form-label">Type</label>
+                <input class="form-control" name="type" value="{{ contact_type }}" placeholder="Ambulance, Police, Hospital">
+            </div>
+            <div class="col-md-2 d-grid">
+                <button class="btn btn-primary" type="submit">Search</button>
+            </div>
+        </form>
+    </div>
+
+    <div class="row g-4">
+        {% for contact in contacts %}
+            <div class="col-md-6">
+                <div class="provider-card h-100">
+                    <h2 class="h5 mb-1">{{ contact.name }}</h2>
+                    <div class="text-primary fw-semibold mb-2">{{ contact.contact_type }}</div>
+                    <p class="text-muted mb-1"><strong>Phone:</strong> {{ contact.phone }}</p>
+                    <p class="text-muted mb-1"><strong>Location:</strong> {{ contact.location }}</p>
+                    <p class="text-muted mb-3">{{ contact.details }}</p>
+                    <a class="btn btn-danger" href="tel:{{ contact.phone }}">Call Now</a>
+                </div>
+            </div>
+        {% else %}
+            <div class="col-12"><div class="empty-state text-center p-4">No emergency contacts found.</div></div>
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}

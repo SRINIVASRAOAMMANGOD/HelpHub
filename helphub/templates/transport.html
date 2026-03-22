@@ -1,0 +1,434 @@
+{% extends 'base.html' %}
+
+{% block title %}HelpHub | Transport — Find Nearby Rides{% endblock %}
+{% block container_class %}container-fluid px-3 py-3{% endblock %}
+
+{% block head %}
+<!-- Leaflet CSS -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<style>
+  /* ── Layout ──────────────────────────────────────────── */
+  .transport-wrap {
+    display: grid;
+    grid-template-columns: 380px 1fr;
+    height: calc(100vh - 72px);
+    overflow: hidden;
+    border-radius: 16px;
+    box-shadow: 0 4px 24px rgba(0,0,0,.12);
+  }
+  @media (max-width: 900px) {
+    .transport-wrap { grid-template-columns: 1fr; height: auto; }
+    #ride-map { height: 360px; }
+  }
+
+  /* ── Left panel ─────────────────────────────────────── */
+  .ride-panel {
+    background: #fff;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    z-index: 2;
+  }
+  .ride-panel-header {
+    background: #1a1a2e;
+    color: #fff;
+    padding: 20px 22px 16px;
+    flex-shrink: 0;
+  }
+  .ride-panel-header h4 { margin: 0 0 2px; font-size: 1.15rem; font-weight: 700; }
+  .ride-panel-header p  { margin: 0; font-size: .82rem; opacity: .7; }
+
+  .route-box {
+    padding: 18px 22px;
+    border-bottom: 1px solid #f0f0f0;
+  }
+  .route-input-wrap { position: relative; margin-bottom: 10px; }
+  .route-input-wrap input {
+    width: 100%;
+    padding: 10px 14px 10px 40px;
+    border: 1.5px solid #e0e0e0;
+    border-radius: 10px;
+    font-size: .93rem;
+    outline: none;
+    transition: border-color .2s;
+  }
+  .route-input-wrap input:focus { border-color: #6366f1; }
+  .route-input-wrap .ri-icon {
+    position: absolute; left: 12px; top: 50%;
+      transform: translateY(-50%);
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+  }
+    .dot-green  { background: #22c55e; }
+    .dot-red    { background: #ef4444; }
+  .route-line {
+    position: absolute; left: 20px; top: 36px;
+    height: 18px; width: 2px; background: #d1d5db;
+  }
+
+  .vehicle-filter {
+    display: flex; gap: 8px; padding: 14px 22px;
+    flex-wrap: wrap; border-bottom: 1px solid #f0f0f0;
+  }
+  .vf-chip {
+    padding: 5px 14px; border-radius: 20px; font-size: .8rem;
+    cursor: pointer; border: 1.5px solid #e0e0e0;
+    background: #fff; transition: all .2s; user-select: none;
+  }
+  .vf-chip.active, .vf-chip:hover {
+    background: #6366f1; color: #fff; border-color: #6366f1;
+  }
+
+  /* driver list */
+  .driver-list { flex: 1; overflow-y: auto; padding: 14px 10px; }
+  .driver-card {
+    display: flex; align-items: flex-start; gap: 12px;
+    padding: 12px 14px; border-radius: 12px;
+    cursor: pointer; transition: background .15s;
+    border: 1.5px solid transparent;
+  }
+  .driver-card:hover { background: #f5f3ff; border-color: #a5b4fc; }
+  .driver-card.active { background: #ede9fe; border-color: #6366f1; }
+  .driver-avatar {
+    width: 46px; height: 46px; border-radius: 50%;
+    background: #6366f1; color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: .72rem; flex-shrink: 0;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+  }
+  .driver-info { flex: 1; min-width: 0; }
+  .driver-name { font-weight: 600; font-size: .95rem; margin-bottom: 2px; }
+  .driver-sub  { font-size: .78rem; color: #6b7280; }
+  .driver-badge {
+    font-size: .72rem; padding: 2px 8px; border-radius: 10px;
+    background: #dcfce7; color: #166534; margin-left: 4px;
+  }
+  .driver-dist { font-size: .78rem; color: #6366f1; font-weight: 600; margin-top: 2px; }
+  .driver-book-btn {
+    padding: 6px 14px; border-radius: 8px; font-size: .8rem;
+    background: #6366f1; color: #fff; border: none; cursor: pointer;
+    white-space: nowrap; align-self: center;
+  }
+  .driver-book-btn:hover { background: #4f46e5; }
+
+  .empty-drivers { text-align: center; padding: 40px 20px; color: #9ca3af; }
+  .empty-drivers-title {
+    width: 52px;
+    height: 52px;
+    margin: 0 auto 12px;
+    border-radius: 50%;
+    background: #eef2ff;
+    color: #6366f1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: .72rem;
+    font-weight: 700;
+    letter-spacing: .08em;
+  }
+
+  /* ── Map ────────────────────────────────────────────── */
+  #ride-map { width: 100%; height: 100%; min-height: 400px; }
+
+  /* locate button */
+  .locate-me {
+    position: absolute; bottom: 24px; right: 24px; z-index: 800;
+    background: #fff; border: none; padding: 10px 16px; border-radius: 10px;
+    box-shadow: 0 2px 12px rgba(0,0,0,.18); cursor: pointer; font-size: .85rem;
+    font-weight: 600; color: #1a1a2e; display: flex; align-items: center; gap: 6px;
+  }
+  .locate-me:hover { background: #f5f3ff; }
+  .button-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #6366f1;
+    display: inline-block;
+  }
+  .map-marker-badge {
+    min-width: 40px;
+    height: 28px;
+    border-radius: 999px;
+    background: #1f2937;
+    color: #fff;
+    border: 2px solid #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 10px;
+    font-size: .68rem;
+    font-weight: 700;
+    letter-spacing: .05em;
+    box-shadow: 0 2px 8px rgba(0,0,0,.22);
+  }
+
+  /* pulsing user dot */
+  .user-dot {
+    width: 18px; height: 18px; border-radius: 50%;
+    background: #6366f1; border: 3px solid #fff;
+    box-shadow: 0 0 0 0 rgba(99,102,241,.6);
+    animation: pulse-ring 1.8s infinite;
+  }
+  @keyframes pulse-ring {
+    0%  { box-shadow: 0 0 0 0 rgba(99,102,241,.6); }
+    70% { box-shadow: 0 0 0 14px rgba(99,102,241,0); }
+    100%{ box-shadow: 0 0 0 0 rgba(99,102,241,0); }
+  }
+
+  /* searching overlay */
+  #searching-overlay {
+    position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(26,26,46,.55); z-index: 900; display: none;
+    align-items: center; justify-content: center; flex-direction: column;
+    color: #fff; gap: 16px;
+  }
+  #searching-overlay.show { display: flex; }
+  .spinner-ring {
+    width: 56px; height: 56px; border-radius: 50%;
+    border: 5px solid rgba(255,255,255,.2);
+    border-top-color: #fff; animation: spin .9s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="transport-wrap position-relative">
+
+  <!-- ── LEFT PANEL ── -->
+  <div class="ride-panel">
+    <div class="ride-panel-header">
+      <h4>Book a Ride</h4>
+      <p>Live drivers near you — powered by HelpHub</p>
+    </div>
+
+    <!-- Route inputs -->
+    <div class="route-box">
+      <div class="route-input-wrap">
+        <span class="ri-icon dot-green"></span>
+        <input type="text" id="pickup-input" placeholder="Pickup location"
+               value="{{ search_location or '' }}">
+        <div class="route-line"></div>
+      </div>
+      <div class="route-input-wrap">
+        <span class="ri-icon dot-red"></span>
+        <input type="text" id="dropoff-input" placeholder="Where to?">
+      </div>
+      <button class="btn btn-primary w-100 mt-2" id="find-rides-btn"
+              onclick="findNearbyRides()">
+        Find Nearby Drivers
+      </button>
+    </div>
+
+    <!-- Vehicle type chips -->
+    <div class="vehicle-filter">
+      <span class="vf-chip active" data-type="all" onclick="filterVehicle(this,'all')">All</span>
+      <span class="vf-chip" data-type="taxi" onclick="filterVehicle(this,'taxi')">Taxi</span>
+      <span class="vf-chip" data-type="auto" onclick="filterVehicle(this,'auto')">Auto</span>
+      <span class="vf-chip" data-type="bike" onclick="filterVehicle(this,'bike')">Bike Taxi</span>
+      <span class="vf-chip" data-type="goods" onclick="filterVehicle(this,'goods')">Goods</span>
+    </div>
+
+    <!-- Driver list -->
+    <div class="driver-list" id="driver-list">
+      <div class="empty-drivers">
+        <div class="empty-drivers-title">MAP</div>
+        <p class="mt-2">Click <strong>Find Nearby Drivers</strong><br>to see available rides.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── MAP ── -->
+  <div style="position:relative;">
+    <div id="ride-map"></div>
+    <button class="locate-me" onclick="locateUser()"><span class="button-dot"></span> My Location</button>
+
+    <!-- Searching overlay -->
+    <div id="searching-overlay">
+      <div class="spinner-ring"></div>
+      <div style="font-size:1rem;font-weight:600;">Looking for nearby drivers…</div>
+    </div>
+  </div>
+</div>
+
+<!-- Leaflet JS -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+// ── Seed data from server ────────────────────────────────────────────────────
+const SEED_PROVIDERS = {{ providers_json | safe }};
+// Default map center: Kochi, Kerala
+const DEFAULT_LAT = 9.9312, DEFAULT_LNG = 76.2673;
+
+// ── Map init ─────────────────────────────────────────────────────────────────
+const map = L.map('ride-map', { zoomControl: false }).setView([DEFAULT_LAT, DEFAULT_LNG], 14);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  attribution: '© OpenStreetMap contributors',
+  maxZoom: 19,
+}).addTo(map);
+L.control.zoom({ position: 'topleft' }).addTo(map);
+
+// ── User location marker ─────────────────────────────────────────────────────
+const userIcon = L.divIcon({ className: '', html: '<div class="user-dot"></div>', iconSize: [18,18] });
+let userMarker = null;
+let userLatLng = [DEFAULT_LAT, DEFAULT_LNG];
+let activeVehicleFilter = 'all';
+let providerMarkers = [];
+let allProviders = [...SEED_PROVIDERS];
+
+function placeUserMarker(lat, lng) {
+  if (userMarker) map.removeLayer(userMarker);
+  userMarker = L.marker([lat, lng], { icon: userIcon, zIndexOffset: 1000 })
+    .bindPopup('<strong>Your location</strong>').addTo(map);
+  document.getElementById('pickup-input').value =
+    document.getElementById('pickup-input').value || `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+}
+
+// ── Vehicle type icons ────────────────────────────────────────────────────────
+function vehicleBadge(type) {
+  if (!type) return 'CAB';
+  const t = type.toLowerCase();
+  if (t.includes('auto'))  return 'AUTO';
+  if (t.includes('bike'))  return 'BIKE';
+  if (t.includes('goods')) return 'VAN';
+  return 'TAXI';
+}
+
+function makeMarkerIcon(type) {
+  return L.divIcon({
+    className: '',
+    html: `<div class="map-marker-badge">${vehicleBadge(type)}</div>`,
+    iconSize: [40, 28],
+    iconAnchor: [20, 14],
+  });
+}
+
+// ── Render provider markers on map ───────────────────────────────────────────
+function renderMarkers(list) {
+  providerMarkers.forEach(m => map.removeLayer(m));
+  providerMarkers = [];
+
+  list.forEach(p => {
+    if (!p.latitude || !p.longitude) return;
+    const m = L.marker([p.latitude, p.longitude], { icon: makeMarkerIcon(p.vehicle_type) })
+      .bindPopup(`
+        <div style="min-width:180px">
+          <strong>${p.name}</strong><br>
+          <span style="color:#6366f1">${p.vehicle_type || p.category}</span>
+          ${p.vehicle_number ? `· ${p.vehicle_number}` : ''}<br>
+          <small>Charge ₹${Number(p.service_charge || 0).toFixed(2)} / km</small><br>
+          <small>Rating ${p.rating} &nbsp; Trust ${p.trust_score}%</small><br>
+          <small>${p.availability}</small><br>
+          <a href="${p.book_url}" class="btn btn-primary btn-sm mt-1 w-100">Book Now</a>
+        </div>`)
+      .addTo(map);
+    providerMarkers.push(m);
+  });
+}
+
+// ── Driver list sidebar ───────────────────────────────────────────────────────
+function renderDriverList(list) {
+  const el = document.getElementById('driver-list');
+  if (!list.length) {
+    el.innerHTML = '<div class="empty-drivers"><div class="empty-drivers-title">LIST</div><p class="mt-2">No drivers found nearby.<br>Try a wider area.</p></div>';
+    return;
+  }
+  el.innerHTML = list.map(p => `
+    <div class="driver-card" id="dc-${p.id}" onclick="selectDriver(${p.id}, ${p.latitude}, ${p.longitude})">
+      <div class="driver-avatar">${vehicleBadge(p.vehicle_type)}</div>
+      <div class="driver-info">
+        <div class="driver-name">${p.name}
+          ${p.verified ? '<span class="driver-badge">✓ Verified</span>' : ''}
+        </div>
+        <div class="driver-sub">${p.vehicle_type || p.category} · ${p.vehicle_number || '—'}</div>
+        <div class="driver-sub">Charge ₹${Number(p.service_charge || 0).toFixed(2)} / km</div>
+        <div class="driver-sub">Rating ${p.rating} &nbsp; Trust ${p.trust_score}% &nbsp; ${p.availability}</div>
+        ${p.distance_km != null ? `<div class="driver-dist">Distance ${p.distance_km} km</div>` : ''}
+      </div>
+      <a href="${p.book_url}" class="driver-book-btn">Book</a>
+    </div>`).join('');
+}
+
+// ── Select a driver ───────────────────────────────────────────────────────────
+function selectDriver(id, lat, lng) {
+  document.querySelectorAll('.driver-card').forEach(c => c.classList.remove('active'));
+  const el = document.getElementById(`dc-${id}`);
+  if (el) { el.classList.add('active'); el.scrollIntoView({behavior:'smooth', block:'nearest'}); }
+  if (lat && lng) {
+    map.setView([lat, lng], 15, {animate: true});
+    providerMarkers.forEach(m => {
+      if (Math.abs(m.getLatLng().lat - lat) < .0001 && Math.abs(m.getLatLng().lng - lng) < .0001) {
+        m.openPopup();
+      }
+    });
+  }
+}
+
+// ── Filter by vehicle type ────────────────────────────────────────────────────
+function filterVehicle(el, type) {
+  document.querySelectorAll('.vf-chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  activeVehicleFilter = type;
+
+  const filtered = type === 'all' ? allProviders : allProviders.filter(p => {
+    const vt = (p.vehicle_type || p.category).toLowerCase();
+    return vt.includes(type);
+  });
+  renderMarkers(filtered);
+  renderDriverList(filtered);
+}
+
+// ── Haversine distance (client side) ─────────────────────────────────────────
+function haversineKm(lat1, lng1, lat2, lng2) {
+  const R = 6371, toRad = x => x * Math.PI / 180;
+  const dLat = toRad(lat2 - lat1), dLng = toRad(lng2 - lng1);
+  const a = Math.sin(dLat/2)**2 + Math.cos(toRad(lat1))*Math.cos(toRad(lat2))*Math.sin(dLng/2)**2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+}
+
+// ── Find nearby using browser geolocation ───────────────────────────────────
+function locateUser() {
+  if (!navigator.geolocation) { alert('Geolocation is not supported by your browser.'); return; }
+  navigator.geolocation.getCurrentPosition(pos => {
+    userLatLng = [pos.coords.latitude, pos.coords.longitude];
+    placeUserMarker(...userLatLng);
+    map.setView(userLatLng, 14, {animate: true});
+    findNearbyRides();
+  }, () => {
+    alert('Could not get your location. Make sure location access is allowed.');
+  });
+}
+
+function findNearbyRides() {
+  const overlay = document.getElementById('searching-overlay');
+  overlay.classList.add('show');
+
+  // Compute distance for each provider
+  allProviders = SEED_PROVIDERS.map(p => ({
+    ...p,
+    distance_km: (p.latitude && p.longitude)
+      ? +haversineKm(userLatLng[0], userLatLng[1], p.latitude, p.longitude).toFixed(2)
+      : null,
+  })).sort((a, b) => (a.distance_km ?? 999) - (b.distance_km ?? 999));
+
+  setTimeout(() => {
+    overlay.classList.remove('show');
+    const toShow = activeVehicleFilter === 'all' ? allProviders : allProviders.filter(p => {
+      const vt = (p.vehicle_type || p.category).toLowerCase();
+      return vt.includes(activeVehicleFilter);
+    });
+    renderMarkers(toShow);
+    renderDriverList(toShow);
+    // Fit map to all markers + user
+    const latlngs = [[...userLatLng], ...toShow.filter(p => p.latitude).map(p => [p.latitude, p.longitude])];
+    if (latlngs.length > 1) map.fitBounds(latlngs, {padding: [40, 40]});
+  }, 1400);
+}
+
+// ── Initial render (seed data, no distance yet) ──────────────────────────────
+renderMarkers(SEED_PROVIDERS);
+placeUserMarker(...userLatLng);
+</script>
+{% endblock %}

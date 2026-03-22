@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+
+{% block title %}HelpHub | Book Service{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <div class="form-card shadow-sm">
+            <h1 class="h3 mb-2">Book {{ provider.name }}</h1>
+            <p class="text-muted mb-1">Send your preferred time and service request details.</p>
+            <p class="text-muted mb-4"><strong>Service Charge:</strong> ₹{{ '%.2f'|format(provider.service_charge or 0) }}</p>
+            <form method="post">
+                <div class="mb-3">
+                    <label class="form-label">Service Type</label>
+                    <input type="text" name="service" class="form-control" value="{{ provider.category.name }}" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Preferred Time</label>
+                    <input type="text" name="preferred_time" class="form-control" placeholder="Tomorrow at 5:00 PM">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Message</label>
+                    <textarea name="message" rows="5" class="form-control" placeholder="Describe the service you need"></textarea>
+                </div>
+                <button type="submit" class="btn btn-primary">Submit Booking Request</button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

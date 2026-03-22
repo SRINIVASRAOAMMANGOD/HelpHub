@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+
+{% block title %}HelpHub | {{ tr('nav_login') }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-5">
+        <div class="form-card shadow-sm">
+            <h1 class="h3 mb-3">{{ tr('login_title') }}</h1>
+            <p class="text-muted mb-4">{{ tr('login_subtitle') }}</p>
+            <form method="post">
+                <div class="mb-3">
+                    <label class="form-label">{{ tr('email') }}</label>
+                    <input type="email" name="email" class="form-control" placeholder="you@example.com" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">{{ tr('password') }}</label>
+                    <input type="password" name="password" class="form-control" placeholder="Enter password" required>
+                </div>
+                <button type="submit" class="btn btn-primary w-100">{{ tr('login_button') }}</button>
+            </form>
+            <div class="mt-4 small text-muted">
+                <div><strong>{{ tr('admin') }}:</strong> admin@helphub.local / admin123</div>
+                <div><strong>{{ tr('user') }}:</strong> user@helphub.local / user123</div>
+                <div><strong>{{ tr('provider') }}:</strong> ravi@helphub.local / provider123</div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

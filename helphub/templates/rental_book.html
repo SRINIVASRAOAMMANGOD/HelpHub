@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+
+{% block title %}HelpHub | Rental Booking{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <div class="form-card shadow-sm">
+            <h1 class="h3 mb-2">Book {{ item.name }}</h1>
+            <p class="text-muted mb-4">Rental type: {{ item.rental_type }} | Price per day: ₹{{ '%.2f'|format(item.price_per_day) }}</p>
+            <form method="post">
+                <div class="mb-3">
+                    <label class="form-label">Pickup Location</label>
+                    <input class="form-control" name="pickup_location" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Booking Date & Time</label>
+                    <input class="form-control" type="datetime-local" name="booking_date" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Duration (Days)</label>
+                    <input class="form-control" type="number" min="1" name="duration_days" value="1" required>
+                </div>
+                <button class="btn btn-primary" type="submit">Confirm Rental Booking</button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

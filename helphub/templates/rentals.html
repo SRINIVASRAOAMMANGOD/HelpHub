@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+
+{% block title %}HelpHub | Rentals{% endblock %}
+
+{% block content %}
+<section>
+    <div class="page-header mb-4">
+        <h1 class="h2 mb-2">Vehicle & Equipment Rentals</h1>
+        <p class="text-muted mb-0">Rent cars, bikes, tractors, vans, and more from local providers.</p>
+    </div>
+
+    <div class="filter-card shadow-sm mb-4">
+        <form method="get" class="row g-3 align-items-end">
+            <div class="col-md-5">
+                <label class="form-label">Location</label>
+                <input class="form-control" name="location" value="{{ search_location }}" placeholder="City or area">
+            </div>
+            <div class="col-md-5">
+                <label class="form-label">Rental Type</label>
+                <input class="form-control" name="rental_type" value="{{ rental_type }}" placeholder="Car, Bike, Tractor">
+            </div>
+            <div class="col-md-2 d-grid">
+                <button class="btn btn-primary" type="submit">Search</button>
+            </div>
+        </form>
+    </div>
+
+    <div class="row g-4">
+        {% for item in items %}
+            <div class="col-md-6 col-xl-4">
+                <div class="provider-card h-100">
+                    <h2 class="h5 mb-1">{{ item.name }}</h2>
+                    <div class="text-primary fw-semibold mb-2">{{ item.rental_type }}</div>
+                    <p class="text-muted mb-1"><strong>Location:</strong> {{ item.location }}</p>
+                    <p class="text-muted mb-1"><strong>Price/Day:</strong> ₹{{ '%.2f'|format(item.price_per_day) }}</p>
+                    <p class="text-muted mb-3"><strong>Status:</strong> {{ item.availability }}</p>
+                    <a class="btn btn-primary w-100" href="{{ url_for('rental_book', item_id=item.id) }}">Book Rental</a>
+                </div>
+            </div>
+        {% else %}
+            <div class="col-12"><div class="empty-state text-center p-4">No rental items found.</div></div>
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+
+{% block title %}HelpHub | Payment{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-6">
+        <div class="form-card shadow-sm">
+            <h1 class="h3 mb-2">Payment</h1>
+            <p class="text-muted">Booking #{{ booking.id }} | Worker: {{ booking.provider.name }} | Service: {{ booking.service or booking.provider.category.name }}</p>
+            <form method="post">
+                <div class="mb-3">
+                    <label class="form-label">Amount</label>
+                    <input class="form-control" type="number" name="amount" min="1" step="0.01" value="{{ suggested_amount }}" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Payment Method</label>
+                    <select class="form-select" name="payment_method">
+                        <option>UPI</option>
+                        <option>Debit Card</option>
+                        <option>Credit Card</option>
+                        <option>Cash</option>
+                    </select>
+                </div>
+                <button class="btn btn-primary" type="submit">Pay Now</button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

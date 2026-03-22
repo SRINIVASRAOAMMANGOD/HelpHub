@@ -1,0 +1,129 @@
+{% extends 'base.html' %}
+
+{% block title %}HelpHub | Provider Dashboard{% endblock %}
+
+{% block content %}
+<section class="mb-4">
+    <div class="page-header mb-4">
+        <h1 class="h2 mb-2">Provider Dashboard</h1>
+        <p class="text-muted mb-0">Manage your profile details and review incoming booking requests.</p>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-7">
+            <div class="form-card shadow-sm h-100">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h2 class="h4 mb-0">Update Profile</h2>
+                    <div class="d-flex gap-2">
+                        {% if provider.is_approved %}
+                            <span class="badge text-bg-success">Approved</span>
+                        {% else %}
+                            <span class="badge text-bg-warning">Pending Approval</span>
+                        {% endif %}
+                        {% if provider.verified %}
+                            <span class="badge text-bg-primary">Verified</span>
+                        {% endif %}
+                    </div>
+                </div>
+                <form method="post" enctype="multipart/form-data">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Display Name</label>
+                            <input type="text" name="provider_name" class="form-control" value="{{ provider.name }}" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Phone</label>
+                            <input type="text" name="phone" class="form-control" value="{{ provider.phone }}" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Category</label>
+                            <select name="category_id" class="form-select" required>
+                                {% for category in categories %}
+                                    <option value="{{ category.id }}" {% if provider.service_category_id == category.id %}selected{% endif %}>{{ category.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Availability</label>
+                            <input type="text" name="availability" class="form-control" value="{{ provider.availability }}" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Service Charge</label>
+                            <div class="input-group">
+                                <span class="input-group-text">₹</span>
+                                <input type="number" name="service_charge" class="form-control" min="1" step="0.01" value="{{ '%.2f'|format(provider.service_charge or 0) }}" required>
+                            </div>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Location</label>
+                            <input type="text" name="location" class="form-control" value="{{ provider.location }}" required>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Description</label>
+                            <textarea name="description" rows="4" class="form-control">{{ provider.description }}</textarea>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Update Government ID</label>
+                            <input type="file" name="id_document" class="form-control">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Update Police Clearance Certificate</label>
+                            <input type="file" name="police_clearance" class="form-control">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Update Profile Photo</label>
+                            <input type="file" name="profile_photo" class="form-control">
+                        </div>
+                    </div>
+                    <div class="row g-3 mt-2">
+                        <div class="col-md-4"><strong>Rating:</strong> {{ provider.rating }}/5</div>
+                        <div class="col-md-4"><strong>Trust Score:</strong> {{ provider.trust_score }}%</div>
+                        <div class="col-md-4"><strong>Service Charge:</strong> ₹{{ '%.2f'|format(provider.service_charge or 0) }}</div>
+                        <div class="col-md-4"><strong>Earnings:</strong> ₹{{ '%.2f'|format(provider.earnings) }}</div>
+                    </div>
+                    <button type="submit" class="btn btn-primary mt-4">Save Changes</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="col-lg-5">
+            <div class="detail-card shadow-sm h-100">
+                <h2 class="h4 mb-3">Incoming Bookings</h2>
+                <div class="booking-list d-flex flex-column gap-3">
+                    {% for booking in bookings %}
+                        <div class="booking-item">
+                            <div class="d-flex justify-content-between gap-2 mb-2">
+                                <strong>{{ booking.user.name }}</strong>
+                                <span class="badge text-bg-secondary">{{ booking.status }}</span>
+                            </div>
+                            <div class="small text-muted mb-1">Preferred Time: {{ booking.preferred_time or 'Not specified' }}</div>
+                            <div class="small text-muted mb-2">Requested On: {{ booking.booking_time.strftime('%d %b %Y %I:%M %p') }}</div>
+                            <div class="small text-muted mb-2">Service: {{ booking.service or provider.category.name }}</div>
+                            <p class="mb-0">{{ booking.message or 'No additional message.' }}</p>
+                            <div class="d-flex gap-2 mt-3 flex-wrap">
+                                <form method="post" action="{{ url_for('provider_update_booking_status', booking_id=booking.id) }}">
+                                    <input type="hidden" name="status" value="Accepted">
+                                    <button class="btn btn-sm btn-success" type="submit">Accept</button>
+                                </form>
+                                <form method="post" action="{{ url_for('provider_update_booking_status', booking_id=booking.id) }}">
+                                    <input type="hidden" name="status" value="Rejected">
+                                    <button class="btn btn-sm btn-outline-danger" type="submit">Reject</button>
+                                </form>
+                                <form method="post" action="{{ url_for('provider_update_booking_status', booking_id=booking.id) }}">
+                                    <input type="hidden" name="status" value="Completed">
+                                    <button class="btn btn-sm btn-outline-primary" type="submit">Mark Completed</button>
+                                </form>
+                            </div>
+                        </div>
+                    {% else %}
+                        <div class="empty-state rounded-4 bg-light text-center p-4">
+                            <h3 class="h6">No bookings yet</h3>
+                            <p class="text-muted mb-0">Booking requests will appear here.</p>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

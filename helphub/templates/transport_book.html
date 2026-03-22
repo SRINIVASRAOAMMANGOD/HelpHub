@@ -1,0 +1,276 @@
+{% extends 'base.html' %}
+
+{% block title %}HelpHub | Request Ride — {{ provider.name }}{% endblock %}
+{% block container_class %}container-fluid px-3 py-3{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<style>
+  .tbook-wrap {
+    display: grid;
+    grid-template-columns: 400px 1fr;
+    height: calc(100vh - 80px);
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 4px 28px rgba(0,0,0,.13);
+  }
+  @media (max-width: 860px) {
+    .tbook-wrap { grid-template-columns: 1fr; height: auto; }
+    #route-map { height: 300px; }
+  }
+
+  /* ─── Driver card panel ─── */
+  .tbook-panel {
+    background: #fff;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+  }
+  .panel-hero {
+    background: linear-gradient(135deg,#1a1a2e 0%,#3b3b6b 100%);
+    color: #fff;
+    padding: 22px 22px 18px;
+    flex-shrink: 0;
+  }
+  .panel-hero h5 { margin: 0 0 4px; font-size: 1rem; opacity: .75; }
+  .panel-hero h2 { margin: 0; font-size: 1.45rem; font-weight: 700; }
+
+  .driver-profile {
+    display: flex; align-items: center; gap: 14px;
+    padding: 20px 22px 0;
+  }
+  .driver-avatar-lg {
+    width: 64px; height: 64px; border-radius: 50%;
+    background: #6366f1; color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    font-size: .8rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; flex-shrink: 0;
+    box-shadow: 0 2px 12px rgba(99,102,241,.3);
+  }
+  .driver-meta h4 { margin: 0 0 3px; font-size: 1.1rem; font-weight: 700; }
+  .driver-meta p  { margin: 0; font-size: .82rem; color: #6b7280; }
+  .badge-verified { display:inline-block; background:#dcfce7; color:#166534; padding:2px 10px; border-radius:12px; font-size:.75rem; font-weight:600; }
+
+  .stats-row {
+    display: flex; gap: 16px; padding: 16px 22px;
+    border-bottom: 1px solid #f3f4f6;
+  }
+  .stat-box { flex: 1; text-align: center; background: #f9fafb; border-radius: 10px; padding: 10px 6px; }
+  .stat-box .val { font-size: 1.2rem; font-weight: 700; color: #1a1a2e; }
+  .stat-box .lbl { font-size: .72rem; color: #9ca3af; }
+
+  /* form */
+  .booking-form { padding: 18px 22px; flex: 1; }
+  .booking-form label { font-size: .85rem; font-weight: 600; color: #374151; margin-bottom: 5px; display: block; }
+  .booking-form input, .booking-form select {
+    width: 100%; padding: 10px 14px; border: 1.5px solid #e5e7eb;
+    border-radius: 10px; font-size: .93rem; outline: none;
+    transition: border-color .2s; margin-bottom: 14px;
+  }
+  .booking-form input:focus { border-color: #6366f1; }
+
+  .fare-estimate {
+    background: #f5f3ff; border-radius: 12px; padding: 14px 16px;
+    margin-bottom: 16px;
+  }
+  .fare-estimate h6 { margin: 0 0 8px; font-size: .85rem; color: #6366f1; font-weight: 700; }
+  .fare-row { display: flex; justify-content: space-between; font-size: .84rem; margin-bottom: 4px; }
+  .fare-total { font-weight: 700; font-size: 1rem; border-top: 1px solid #ddd8fd; padding-top: 8px; margin-top: 4px; }
+
+  .confirm-btn {
+    width: 100%; padding: 13px; border-radius: 12px;
+    background: #6366f1; color: #fff; border: none;
+    font-size: 1rem; font-weight: 700; cursor: pointer;
+    transition: background .2s;
+  }
+  .confirm-btn:hover { background: #4f46e5; }
+
+  /* map */
+  #route-map { width: 100%; height: 100%; min-height: 380px; }
+
+  /* user dot */
+  .user-dot {
+    width: 16px; height: 16px; border-radius: 50%;
+    background: #6366f1; border: 3px solid #fff;
+    box-shadow: 0 0 0 0 rgba(99,102,241,.6);
+    animation: pulse-ring 1.8s infinite;
+  }
+  @keyframes pulse-ring {
+    0%  { box-shadow: 0 0 0 0 rgba(99,102,241,.6); }
+    70% { box-shadow: 0 0 0 12px rgba(99,102,241,0); }
+    100%{ box-shadow: 0 0 0 0 rgba(99,102,241,0); }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="tbook-wrap">
+
+  <!-- ── LEFT PANEL ── -->
+  <div class="tbook-panel">
+
+    <div class="panel-hero">
+      <h5>Request a Ride with</h5>
+      <h2>{{ provider.name }}</h2>
+    </div>
+
+    <!-- Driver mini-profile -->
+    <div class="driver-profile">
+      <div class="driver-avatar-lg">
+        {% if provider.category.name == "Auto Driver" %}Auto
+        {% elif provider.category.name == "Bike Taxi" %}Bike
+        {% elif provider.category.name == "Goods Vehicle" %}Van
+        {% else %}Taxi{% endif %}
+      </div>
+      <div class="driver-meta">
+        <h4>{{ provider.name }}
+          {% if provider.verified %}
+          <span class="badge-verified ms-1">✓ Verified</span>
+          {% endif %}
+        </h4>
+        <p>{{ provider.category.name }}
+          {% if provider.vehicle_number %}· {{ provider.vehicle_number }}{% endif %}
+        </p>
+        <p>Charge: ₹{{ '%.2f'|format(provider.service_charge or 0) }} / km</p>
+        <p>{{ provider.location }} · {{ provider.availability }}</p>
+      </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-row mt-3">
+      <div class="stat-box">
+        <div class="val">{{ provider.rating }}</div>
+        <div class="lbl">Rating</div>
+      </div>
+      <div class="stat-box">
+        <div class="val">{{ provider.trust_score }}%</div>
+        <div class="lbl">Trust</div>
+      </div>
+      <div class="stat-box">
+        <div class="val">{{ provider.completed_jobs }}</div>
+        <div class="lbl">Rides</div>
+      </div>
+    </div>
+
+    <!-- Booking form -->
+    <div class="booking-form">
+      <form method="post" id="ride-form">
+
+        <label>Pickup Location</label>
+        <input type="text" name="pickup" id="pickup-input" placeholder="Enter pickup address" required>
+
+        <label>Drop-off Location</label>
+        <input type="text" name="dropoff" id="dropoff-input" placeholder="Where are you going?" required
+               oninput="updateFareEstimate()">
+
+        <label>Ride Time</label>
+        <input type="text" name="preferred_time" value="Now" placeholder="Now or schedule a time">
+
+        <!-- Fare estimate box -->
+        <div class="fare-estimate" id="fare-box">
+          <h6>Estimated Fare</h6>
+          <div class="fare-row"><span>Base fare</span><span>₹30</span></div>
+          <div class="fare-row"><span>Distance charge</span><span id="dist-charge">₹0</span></div>
+          <div class="fare-row"><span>Platform fee</span><span>₹5</span></div>
+          <div class="fare-row fare-total"><span>Total</span><span id="total-fare">₹35</span></div>
+        </div>
+
+        <button type="button" class="confirm-btn mb-3" onclick="confirmRide()">
+          Confirm Ride Request
+        </button>
+
+        <a href="{{ url_for('transport_services') }}" class="btn btn-outline-secondary w-100">
+          Back to Drivers
+        </a>
+      </form>
+    </div>
+  </div>
+
+  <!-- ── MAP ── -->
+  <div id="route-map"></div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const DRIVER_LAT  = {{ provider.latitude  or 9.9312 }};
+const DRIVER_LNG  = {{ provider.longitude or 76.2673 }};
+const DEFAULT_LAT = 9.9312, DEFAULT_LNG = 76.2673;
+
+const map = L.map('route-map', { zoomControl: false }).setView([DEFAULT_LAT, DEFAULT_LNG], 14);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  attribution: '© OpenStreetMap contributors', maxZoom: 19
+}).addTo(map);
+L.control.zoom({ position: 'topright' }).addTo(map);
+
+// ── Driver marker ──────────────────────────────────────────────────────
+const driverLabel = `{{ 'AUTO' if provider.category.name == 'Auto Driver' else 'BIKE' if provider.category.name == 'Bike Taxi' else 'VAN' if provider.category.name == 'Goods Vehicle' else 'TAXI' }}`;
+const driverIcon = L.divIcon({
+  className: '', iconSize: [30, 30], iconAnchor: [15, 15],
+  html: `<div style="min-width:40px;height:28px;border-radius:999px;background:#1f2937;color:#fff;border:2px solid #fff;display:flex;align-items:center;justify-content:center;padding:0 10px;font-size:.68rem;font-weight:700;letter-spacing:.05em;box-shadow:0 2px 8px rgba(0,0,0,.22)">${driverLabel}</div>`
+});
+L.marker([DRIVER_LAT, DRIVER_LNG], { icon: driverIcon })
+  .bindPopup(`<strong>{{ provider.name }}</strong><br>{{ provider.category.name }}`)
+  .addTo(map).openPopup();
+
+// ── User location dot ──────────────────────────────────────────────────
+const userIcon = L.divIcon({ className: '', html: '<div class="user-dot"></div>', iconSize: [16,16] });
+let userMarker = null;
+let userLatLng = [DEFAULT_LAT, DEFAULT_LNG];
+let routeLayer = null;
+
+function placeUser(lat, lng) {
+  userLatLng = [lat, lng];
+  if (userMarker) map.removeLayer(userMarker);
+  userMarker = L.marker([lat, lng], { icon: userIcon, zIndexOffset: 900 })
+    .bindPopup('<strong>Your location</strong>').addTo(map);
+  document.getElementById('pickup-input').value = `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+  drawRoute(lat, lng, DRIVER_LAT, DRIVER_LNG);
+}
+
+function drawRoute(lat1, lng1, lat2, lng2) {
+  if (routeLayer) map.removeLayer(routeLayer);
+  routeLayer = L.polyline([[lat1, lng1], [lat2, lng2]], {
+    color: '#6366f1', weight: 4, opacity: .75, dashArray: '8 6'
+  }).addTo(map);
+  map.fitBounds([[lat1, lng1], [lat2, lng2]], { padding: [60, 60] });
+  updateKmEstimate(haversineKm(lat1, lng1, lat2, lng2));
+}
+
+function haversineKm(lat1, lng1, lat2, lng2) {
+  const R = 6371, r = x => x * Math.PI / 180;
+  const dLat = r(lat2-lat1), dLng = r(lng2-lng1);
+  const a = Math.sin(dLat/2)**2 + Math.cos(r(lat1))*Math.cos(r(lat2))*Math.sin(dLng/2)**2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+}
+
+let estimatedKm = 0;
+function updateKmEstimate(km) {
+  estimatedKm = km;
+  updateFareEstimate();
+}
+
+function updateFareEstimate() {
+  const ratePerKm = {{ provider.service_charge or 18 }};
+  const distCharge = Math.round(estimatedKm * ratePerKm);
+  const total = 30 + distCharge + 5;
+  document.getElementById('dist-charge').textContent = `₹${distCharge} (${estimatedKm.toFixed(1)} km × ₹${ratePerKm})`;
+  document.getElementById('total-fare').textContent = `₹${total}`;
+}
+
+function confirmRide() {
+  const pickup  = document.getElementById('pickup-input').value.trim();
+  const dropoff = document.getElementById('dropoff-input').value.trim();
+  if (!pickup || !dropoff) { alert('Please enter both pickup and drop-off locations.'); return; }
+  document.getElementById('ride-form').submit();
+}
+
+// ── Attempt geolocation on load ────────────────────────────────────────
+if (navigator.geolocation) {
+  navigator.geolocation.getCurrentPosition(
+    pos => placeUser(pos.coords.latitude, pos.coords.longitude),
+    ()  => placeUser(DEFAULT_LAT, DEFAULT_LNG)
+  );
+} else {
+  placeUser(DEFAULT_LAT, DEFAULT_LNG);
+}
+</script>
+{% endblock %}

@@ -1,0 +1,88 @@
+{% extends 'base.html' %}
+
+{% block title %}HelpHub | User Dashboard{% endblock %}
+
+{% block content %}
+<section>
+    <div class="page-header mb-4 d-flex justify-content-between align-items-center">
+        <div>
+            <h1 class="h2 mb-2">User Dashboard</h1>
+            <p class="text-muted mb-0">Track bookings, rentals, payments, and complaints.</p>
+        </div>
+        <a class="btn btn-outline-primary" href="{{ url_for('complaint_new') }}">New Complaint</a>
+    </div>
+
+    <div class="table-card shadow-sm mb-4">
+        <h2 class="h5 mb-3">Service Bookings</h2>
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead><tr><th>ID</th><th>Worker</th><th>Service</th><th>Charge</th><th>Status</th><th>Action</th></tr></thead>
+                <tbody>
+                    {% for booking in bookings %}
+                        <tr>
+                            <td>#{{ booking.id }}</td>
+                            <td>{{ booking.provider.name }}</td>
+                            <td>{{ booking.service or booking.provider.category.name }}</td>
+                            <td>₹{{ '%.2f'|format(booking.provider.service_charge or 0) }}</td>
+                            <td><span class="badge text-bg-secondary">{{ booking.status }}</span></td>
+                            <td>
+                                <div class="d-flex gap-2">
+                                    <a class="btn btn-sm btn-outline-primary" href="{{ url_for('provider_details', provider_id=booking.provider.id) }}">View Worker</a>
+                                    <a class="btn btn-sm btn-success" href="{{ url_for('payment_page', booking_id=booking.id) }}">Pay</a>
+                                </div>
+                            </td>
+                        </tr>
+                    {% else %}
+                        <tr><td colspan="6" class="text-center text-muted py-3">No service bookings yet.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="table-card shadow-sm mb-4">
+        <h2 class="h5 mb-3">Rental Bookings</h2>
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead><tr><th>Item</th><th>Pickup</th><th>Date</th><th>Duration</th><th>Status</th></tr></thead>
+                <tbody>
+                    {% for booking in rental_bookings %}
+                        <tr>
+                            <td>{{ booking.rental_item.name }}</td>
+                            <td>{{ booking.pickup_location }}</td>
+                            <td>{{ booking.booking_date.strftime('%d %b %Y %I:%M %p') }}</td>
+                            <td>{{ booking.duration_days }} day(s)</td>
+                            <td>{{ booking.status }}</td>
+                        </tr>
+                    {% else %}
+                        <tr><td colspan="5" class="text-center text-muted py-3">No rental bookings yet.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="table-card shadow-sm">
+        <h2 class="h5 mb-3">Complaints</h2>
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead><tr><th>Subject</th><th>Status</th><th>Date</th></tr></thead>
+                <tbody>
+                    {% for complaint in complaints %}
+                        <tr>
+                            <td>
+                                <div class="fw-semibold">{{ complaint.subject }}</div>
+                                <div class="small text-muted">{{ complaint.message }}</div>
+                            </td>
+                            <td>{{ complaint.status }}</td>
+                            <td>{{ complaint.created_at.strftime('%d %b %Y') }}</td>
+                        </tr>
+                    {% else %}
+                        <tr><td colspan="3" class="text-center text-muted py-3">No complaints submitted.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>
+{% endblock %}

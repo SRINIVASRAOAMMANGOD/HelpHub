@@ -1,0 +1,144 @@
+{% extends 'base.html' %}
+
+{% block title %}HelpHub | Provider Details{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="detail-card shadow-sm h-100">
+            <div class="d-flex flex-column flex-md-row justify-content-between gap-3 mb-4">
+                <div>
+                    <span class="badge text-bg-primary mb-2">{{ provider.category.name }}</span>
+                    <h1 class="h2 mb-1">{{ provider.name }}</h1>
+                    <p class="text-muted mb-0">Serving: {{ provider.location }}</p>
+                </div>
+                <div class="text-md-end">
+                    <div class="badge text-bg-success mb-2">{{ provider.availability }}</div>
+                    {% if provider.is_approved %}
+                        <div class="text-success fw-semibold">Approved Listing</div>
+                    {% else %}
+                        <div class="text-warning fw-semibold">Pending Approval</div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="mb-4">
+                <h2 class="h5">About this provider</h2>
+                <p class="text-muted mb-0">{{ provider.description or 'No description added yet.' }}</p>
+            </div>
+
+            <div class="row g-3 mb-4">
+                <div class="col-md-4">
+                    <div class="info-box">
+                        <div class="label">Rating</div>
+                        <div class="value">{{ provider.rating }} / 5</div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="info-box">
+                        <div class="label">Trust Score</div>
+                        <div class="value">{{ provider.trust_score }}%</div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="info-box">
+                        <div class="label">Charge</div>
+                        <div class="value">₹{{ '%.2f'|format(provider.service_charge or 0) }}</div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="info-box">
+                        <div class="label">Completed Jobs</div>
+                        <div class="value">{{ provider.completed_jobs }}</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <div class="info-box">
+                        <div class="label">Phone</div>
+                        <div class="value">{{ provider.phone }}</div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="info-box">
+                        <div class="label">Location</div>
+                        <div class="value">{{ provider.location }}</div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="info-box">
+                        <div class="label">Category</div>
+                        <div class="value">{{ provider.category.name }}</div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="info-box">
+                        <div class="label">Availability</div>
+                        <div class="value">{{ provider.availability }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="detail-card shadow-sm h-100">
+            <h2 class="h5 mb-3">Contact Options</h2>
+            <div class="d-grid gap-2">
+                <a href="tel:{{ provider.phone }}" class="btn btn-primary">Call Provider</a>
+                {% if current_user and current_user.role == 'user' %}
+                    <a href="{{ url_for('book_service', provider_id=provider.id) }}" class="btn btn-outline-primary">Book / Contact</a>
+                {% elif not current_user %}
+                    <a href="{{ url_for('login') }}" class="btn btn-outline-primary">Login to Book</a>
+                {% endif %}
+                <a href="{{ url_for('services') }}" class="btn btn-outline-secondary">Back to Services</a>
+            </div>
+            <hr>
+            <p class="text-muted small mb-0">
+                Providers can update their profile from the provider dashboard after logging in.
+            </p>
+
+            {% if current_user and current_user.role == 'user' %}
+                <hr>
+                <h3 class="h6 mb-3">Rate This Provider</h3>
+                <form method="post" action="{{ url_for('add_review', provider_id=provider.id) }}">
+                    <div class="mb-2">
+                        <select class="form-select" name="rating" required>
+                            <option value="">Select rating</option>
+                            <option value="5">5 - Excellent</option>
+                            <option value="4">4 - Good</option>
+                            <option value="3">3 - Average</option>
+                            <option value="2">2 - Poor</option>
+                            <option value="1">1 - Bad</option>
+                        </select>
+                    </div>
+                    <div class="mb-2">
+                        <textarea name="comment" class="form-control" rows="3" placeholder="Write feedback"></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-sm btn-outline-primary">Submit Review</button>
+                </form>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<section class="mt-4">
+    <div class="detail-card shadow-sm">
+        <h2 class="h5 mb-3">Recent Reviews</h2>
+        {% for review in reviews %}
+            <div class="booking-item mb-2">
+                <div class="d-flex justify-content-between mb-1">
+                    <strong>{{ review.user.name }}</strong>
+                    <span class="badge text-bg-primary">{{ review.rating }}/5</span>
+                </div>
+                <p class="mb-1">{{ review.comment or 'No comment' }}</p>
+                <div class="small text-muted">{{ review.created_at.strftime('%d %b %Y %I:%M %p') }}</div>
+            </div>
+        {% else %}
+            <p class="text-muted mb-0">No reviews yet.</p>
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,164 @@
+{% extends 'base.html' %}
+
+{% block title %}HelpHub | Admin Panel{% endblock %}
+
+{% block content %}
+<section>
+    <div class="page-header mb-4">
+        <h1 class="h2 mb-2">Admin Panel</h1>
+        <p class="text-muted mb-0">Manage workers, categories, bookings, complaints, and platform analytics.</p>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-4 col-xl-2"><div class="stats-card"><div class="stat-number">{{ stats.users }}</div><div class="stat-label">Users</div></div></div>
+        <div class="col-md-4 col-xl-2"><div class="stats-card"><div class="stat-number">{{ stats.workers }}</div><div class="stat-label">Workers</div></div></div>
+        <div class="col-md-4 col-xl-2"><div class="stats-card"><div class="stat-number">{{ stats.active_bookings }}</div><div class="stat-label">Active Bookings</div></div></div>
+        <div class="col-md-6 col-xl-3"><div class="stats-card"><div class="stat-number">₹{{ stats.earnings }}</div><div class="stat-label">Platform Earnings</div></div></div>
+        <div class="col-md-6 col-xl-3"><div class="stats-card"><div class="stat-number">{{ stats.complaints }}</div><div class="stat-label">Complaints</div></div></div>
+    </div>
+
+    <div class="form-card shadow-sm mb-4">
+        <h2 class="h5 mb-3">Add Service Category</h2>
+        <form method="post" action="{{ url_for('add_category') }}" class="row g-3">
+            <div class="col-md-4">
+                <input class="form-control" name="name" placeholder="Category name" required>
+            </div>
+            <div class="col-md-3">
+                <select class="form-select" name="module">
+                    <option value="household">Household</option>
+                    <option value="rural">Rural</option>
+                    <option value="transport">Transport</option>
+                    <option value="rental">Rental</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <input class="form-control" name="description" placeholder="Description">
+            </div>
+            <div class="col-md-2 d-grid">
+                <button class="btn btn-primary" type="submit">Add Category</button>
+            </div>
+        </form>
+    </div>
+
+    <div class="table-card shadow-sm">
+        <h2 class="h5 mb-3">Worker Verification</h2>
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Provider</th>
+                        <th>Category</th>
+                        <th>Location</th>
+                        <th>Phone</th>
+                        <th>Charge</th>
+                        <th>Status</th>
+                        <th>Verified</th>
+                        <th>Trust</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for provider in providers %}
+                        <tr>
+                            <td>
+                                <div class="fw-semibold">{{ provider.name }}</div>
+                                <div class="small text-muted">{{ provider.user.email }}</div>
+                            </td>
+                            <td>{{ provider.category.name }}</td>
+                            <td>{{ provider.location }}</td>
+                            <td>{{ provider.phone }}</td>
+                            <td>₹{{ '%.2f'|format(provider.service_charge or 0) }}</td>
+                            <td>
+                                {% if provider.is_approved %}
+                                    <span class="badge text-bg-success">Approved</span>
+                                {% else %}
+                                    <span class="badge text-bg-warning">Pending</span>
+                                {% endif %}
+                            </td>
+                            <td>{% if provider.verified %}Yes{% else %}No{% endif %}</td>
+                            <td>{{ provider.trust_score }}%</td>
+                            <td>
+                                <div class="d-flex justify-content-end gap-2 flex-wrap">
+                                    <form method="post" action="{{ url_for('approve_provider', provider_id=provider.id) }}">
+                                        <button type="submit" class="btn btn-sm btn-success">Approve</button>
+                                    </form>
+                                    <form method="post" action="{{ url_for('reject_provider', provider_id=provider.id) }}">
+                                        <button type="submit" class="btn btn-sm btn-warning">Pending</button>
+                                    </form>
+                                    <form method="post" action="{{ url_for('delete_provider', provider_id=provider.id) }}">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger delete-button">Delete</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    {% else %}
+                        <tr>
+                            <td colspan="9" class="text-center py-4 text-muted">No provider profiles found.</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="table-card shadow-sm mt-4">
+        <h2 class="h5 mb-3">Recent Bookings</h2>
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead>
+                    <tr><th>ID</th><th>User</th><th>Worker</th><th>Service</th><th>Status</th><th>Date</th></tr>
+                </thead>
+                <tbody>
+                    {% for booking in bookings %}
+                        <tr>
+                            <td>#{{ booking.id }}</td>
+                            <td>{{ booking.user.name }}</td>
+                            <td>{{ booking.provider.name }}</td>
+                            <td>{{ booking.service or booking.provider.category.name }}</td>
+                            <td><span class="badge text-bg-secondary">{{ booking.status }}</span></td>
+                            <td>{{ booking.booking_time.strftime('%d %b %Y') }}</td>
+                        </tr>
+                    {% else %}
+                        <tr><td colspan="6" class="text-center text-muted py-3">No bookings yet.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="table-card shadow-sm mt-4">
+        <h2 class="h5 mb-3">Complaints</h2>
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead>
+                    <tr><th>User</th><th>Subject</th><th>Status</th><th>Created</th><th>Action</th></tr>
+                </thead>
+                <tbody>
+                    {% for complaint in complaints %}
+                        <tr>
+                            <td>{{ complaint.user.name }}</td>
+                            <td>
+                                <div class="fw-semibold">{{ complaint.subject }}</div>
+                                <div class="small text-muted">{{ complaint.message }}</div>
+                            </td>
+                            <td>{{ complaint.status }}</td>
+                            <td>{{ complaint.created_at.strftime('%d %b %Y') }}</td>
+                            <td>
+                                {% if complaint.status != 'Closed' %}
+                                    <form method="post" action="{{ url_for('close_complaint', complaint_id=complaint.id) }}">
+                                        <button class="btn btn-sm btn-outline-primary" type="submit">Close</button>
+                                    </form>
+                                {% else %}
+                                    <span class="text-success">Resolved</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% else %}
+                        <tr><td colspan="5" class="text-center text-muted py-3">No complaints submitted.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>
+{% endblock %}

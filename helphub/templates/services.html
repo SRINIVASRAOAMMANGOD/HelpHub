@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+
+{% block title %}HelpHub | Services{% endblock %}
+
+{% block content %}
+<section class="mb-4">
+    <div class="page-header mb-4">
+        <h1 class="h2 mb-2">Find Local Service Providers</h1>
+        <p class="text-muted mb-0">Search approved providers by category and location.</p>
+    </div>
+
+    <div class="filter-card mb-4 shadow-sm">
+        <form method="get" class="row g-3 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label">Module</label>
+                <select name="module" class="form-select">
+                    <option value="">All modules</option>
+                    <option value="household" {% if selected_module == 'household' %}selected{% endif %}>Household</option>
+                    <option value="rural" {% if selected_module == 'rural' %}selected{% endif %}>Rural</option>
+                    <option value="transport" {% if selected_module == 'transport' %}selected{% endif %}>Transport</option>
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Category</label>
+                <select name="category" class="form-select">
+                    <option value="">All categories</option>
+                    {% for category in categories %}
+                        <option value="{{ category.id }}" {% if selected_category == category.id %}selected{% endif %}>{{ category.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Location</label>
+                <input type="text" name="location" class="form-control" value="{{ search_location }}" placeholder="Search by city or area">
+            </div>
+            <div class="col-md-2 d-grid">
+                <button type="submit" class="btn btn-primary">Search</button>
+            </div>
+        </form>
+    </div>
+
+    <div class="row g-4">
+        {% for provider in providers %}
+            <div class="col-md-6 col-xl-4">
+                <div class="provider-card h-100">
+                    <div class="d-flex justify-content-between align-items-start mb-3 gap-2">
+                        <div>
+                            <h2 class="h5 mb-1">{{ provider.name }}</h2>
+                            <div class="text-primary fw-semibold">{{ provider.category.name }}</div>
+                        </div>
+                        <span class="badge text-bg-success">{{ provider.availability }}</span>
+                    </div>
+                    <ul class="list-unstyled provider-meta text-muted mb-4">
+                        <li><strong>Phone:</strong> {{ provider.phone }}</li>
+                        <li><strong>Location:</strong> {{ provider.location }}</li>
+                        <li><strong>Charge:</strong> ₹{{ '%.2f'|format(provider.service_charge or 0) }}</li>
+                        <li><strong>Rating:</strong> {{ provider.rating }} / 5</li>
+                        <li><strong>Trust Score:</strong> {{ provider.trust_score }}%</li>
+                    </ul>
+                    <p class="text-muted mb-4">{{ provider.description }}</p>
+                    <div class="d-flex gap-2">
+                        <a href="{{ url_for('provider_details', provider_id=provider.id) }}" class="btn btn-primary flex-fill">Details</a>
+                        <a href="tel:{{ provider.phone }}" class="btn btn-outline-secondary flex-fill">Call</a>
+                    </div>
+                </div>
+            </div>
+        {% else %}
+            <div class="col-12">
+                <div class="empty-state text-center py-5 rounded-4 bg-white shadow-sm">
+                    <h3 class="h5">No providers found</h3>
+                    <p class="text-muted">Try changing the category or location filter.</p>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}

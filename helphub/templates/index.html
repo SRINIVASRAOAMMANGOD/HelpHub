@@ -1,0 +1,109 @@
+{% extends 'base.html' %}
+
+{% block title %}HelpHub | Home{% endblock %}
+
+{% block content %}
+<section class="hero-section rounded-4 p-4 p-md-5 mb-5">
+    <div class="row align-items-center g-4">
+        <div class="col-lg-7">
+            <span class="badge rounded-pill text-bg-light mb-3">Local Services Made Simple</span>
+            <h1 class="display-5 fw-bold mb-3">Find trusted local helpers near you.</h1>
+            <p class="lead text-muted mb-4">
+                Search nearby house help, electricians, plumbers, auto drivers, cab drivers, and more.
+                View provider details and contact them in just a few clicks.
+            </p>
+            <form action="{{ url_for('services') }}" method="get" class="row g-3 hero-search">
+                <div class="col-md-5">
+                    <select name="category" class="form-select">
+                        <option value="">All categories</option>
+                        {% for category in categories %}
+                            <option value="{{ category.id }}">{{ category.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-5">
+                    <input type="text" name="location" class="form-control" placeholder="Enter city or location">
+                </div>
+                <div class="col-md-2 d-grid">
+                    <button type="submit" class="btn btn-primary">Search</button>
+                </div>
+            </form>
+        </div>
+        <div class="col-lg-5">
+            <div class="stats-card shadow-sm">
+                <h3 class="h5 mb-4">Platform Snapshot</h3>
+                <div class="stat-item">
+                    <span class="stat-number">{{ categories|length }}</span>
+                    <span class="stat-label">Service Categories</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-number">{{ provider_count }}</span>
+                    <span class="stat-label">Approved Providers</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-number">{{ booking_count }}</span>
+                    <span class="stat-label">Total Bookings</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="mb-5">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h2 class="section-title mb-1">Browse Service Categories</h2>
+            <p class="text-muted mb-0">Quickly access the services most requested by local users.</p>
+        </div>
+    </div>
+    <div class="row g-4">
+        {% for category in categories %}
+            <div class="col-sm-6 col-lg-4">
+                <div class="category-card h-100">
+                    <h3 class="h5 mb-2">{{ category.name }}</h3>
+                    <p class="text-muted mb-3">{{ category.description }}</p>
+                    <a href="{{ url_for('services', category=category.id) }}" class="btn btn-outline-primary btn-sm">View Providers</a>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+</section>
+
+<section>
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h2 class="section-title mb-1">Featured Providers</h2>
+            <p class="text-muted mb-0">Popular providers currently listed on HelpHub.</p>
+        </div>
+        <a href="{{ url_for('services') }}" class="btn btn-outline-dark btn-sm">See All</a>
+    </div>
+    <div class="row g-4">
+        {% for provider in featured_providers %}
+            <div class="col-md-6 col-xl-4">
+                <div class="provider-card h-100">
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+                        <div>
+                            <h3 class="h5 mb-1">{{ provider.name }}</h3>
+                            <div class="text-primary fw-semibold">{{ provider.category.name }}</div>
+                        </div>
+                        <span class="badge text-bg-success">{{ provider.availability }}</span>
+                    </div>
+                    <p class="text-muted mb-2"><strong>Location:</strong> {{ provider.location }}</p>
+                    <p class="text-muted mb-2"><strong>Charge:</strong> ₹{{ '%.2f'|format(provider.service_charge or 0) }}</p>
+                    <p class="text-muted mb-2"><strong>Rating:</strong> {{ provider.rating }} / 5</p>
+                    <p class="text-muted mb-2"><strong>Trust Score:</strong> {{ provider.trust_score }}%</p>
+                    <p class="text-muted mb-4">{{ provider.description }}</p>
+                    <a href="{{ url_for('provider_details', provider_id=provider.id) }}" class="btn btn-primary w-100">View Details</a>
+                </div>
+            </div>
+        {% else %}
+            <div class="col-12">
+                <div class="empty-state text-center py-5 rounded-4 bg-white shadow-sm">
+                    <h3 class="h5">No approved providers yet</h3>
+                    <p class="text-muted">Register as a provider to be featured here.</p>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}

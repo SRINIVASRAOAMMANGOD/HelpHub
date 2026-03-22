@@ -1,0 +1,89 @@
+{% extends 'base.html' %}
+
+{% block title %}HelpHub | Provider Registration{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-xl-8">
+        <div class="form-card shadow-sm">
+            <h1 class="h3 mb-3">Register as a Service Provider</h1>
+            <p class="text-muted mb-4">Create your login account and provider profile. Your listing becomes visible after admin approval.</p>
+            <form method="post" enctype="multipart/form-data">
+                <h2 class="h5 mb-3">Account Information</h2>
+                <div class="row g-3 mb-4">
+                    <div class="col-md-6">
+                        <label class="form-label">Account Name</label>
+                        <input type="text" name="name" class="form-control" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Email</label>
+                        <input type="email" name="email" class="form-control" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Password</label>
+                        <input type="password" name="password" class="form-control" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Confirm Password</label>
+                        <input type="password" name="confirm_password" class="form-control" required>
+                    </div>
+                </div>
+
+                <h2 class="h5 mb-3">Provider Profile</h2>
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label">Provider Display Name</label>
+                        <input type="text" name="provider_name" class="form-control" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Phone Number</label>
+                        <input type="text" name="phone" class="form-control" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Service Category</label>
+                        <select name="category_id" class="form-select" required>
+                            <option value="">Select category</option>
+                            {% for category in categories %}
+                                <option value="{{ category.id }}">{{ category.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Availability</label>
+                        <input type="text" name="availability" class="form-control" placeholder="Available Today" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Service Charge</label>
+                        <div class="input-group">
+                            <span class="input-group-text">₹</span>
+                            <input type="number" name="service_charge" class="form-control" min="1" step="0.01" placeholder="Enter service charge">
+                        </div>
+                        <div class="form-text">For transport providers, this can be charge per km.</div>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label">Location</label>
+                        <input type="text" name="location" class="form-control" placeholder="City, area, or town" required>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label">Description</label>
+                        <textarea name="description" rows="4" class="form-control" placeholder="Describe your experience and services"></textarea>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Government ID Proof</label>
+                        <input type="file" name="id_document" class="form-control" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Police Clearance Certificate</label>
+                        <input type="file" name="police_clearance" class="form-control" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Profile Photo (Optional)</label>
+                        <input type="file" name="profile_photo" class="form-control">
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary mt-4 w-100">Submit Provider Registration</button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
